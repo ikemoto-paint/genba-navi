@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="現場ナビ"><meta name="theme-color" content="#0d5b49">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<title>現場ナビ</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121614);--ink:light-dark(#17201c,#eef3f0);--sub:light-dark(#4f5b55,#a9b6af);--line:light-dark(#d5dcd8,#35403a);--face:light-dark(#ffffff,#1a201d);--soft:light-dark(#eef4f0,#242c28);--green:#0d5b49;--greenink:light-dark(#0d5b49,#7fd3bb);--yel:#f5c21b;--red:light-dark(#b3261e,#ff9b92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;display:flex;flex-direction:column;max-width:640px;margin-inline:auto!important;position:relative;background:var(--bg);color:var(--ink);font:16px/1.6 "Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid #2f7fe0;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.bar{background:var(--green);color:#fff;display:flex;align-items:center;gap:4px;min-height:56px;padding:calc(4px + env(safe-area-inset-top)) 8px 4px;flex:none}
+.bar strong{flex:1;font-size:18px;padding:0 6px;line-height:1.3}
+.bar button{background:none;border:0;color:#fff;min-height:44px;padding:0 10px;border-radius:8px;white-space:nowrap}
+.view{flex:1;overflow-y:auto;position:relative}
+.pad{padding:18px 16px}
+.menu{display:grid;grid-template-rows:1fr 1fr;height:100%;min-height:400px}
+.menu button{border:0;text-align:left;padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.menu svg{width:84px;height:84px}.menu b{font-size:38px;line-height:1.1;display:block}.menu span{font-size:15px}
+.m1{background:#137a62;color:#fff}.m2{background:var(--yel);color:#17201c}
+.menu.p .m1{background:#137a62}
+.row{display:flex;align-items:center;gap:10px;width:100%;min-height:62px;padding:10px 16px;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;font-size:17px;line-height:1.4;color:inherit;text-decoration:none}
+.row:hover{background:var(--soft)}.row>span:first-child{flex:1}.row small{color:var(--sub);font-size:14px;display:block}
+.row::after{content:"";width:9px;height:9px;border:solid var(--sub);border-width:2px 2px 0 0;transform:rotate(45deg);flex:none}
+.row.off{color:var(--sub)}.row.off::after{display:none}
+.tag{font-size:13px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;white-space:nowrap;color:var(--sub)}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:64px;background:#137a62;color:#fff;border:0;border-radius:12px;font-size:20px;font-weight:700;text-decoration:none}
+.big svg{width:30px;height:30px}
+.inp{width:100%;font-size:20px;min-height:54px;padding:8px 14px;border:2px solid var(--sub);border-radius:10px;background:var(--face)}
+.err{color:var(--red);min-height:1.6em;margin:8px 0}
+.kana{position:sticky;top:0;background:var(--face);display:grid;grid-template-columns:repeat(10,1fr);border-bottom:1px solid var(--line);z-index:1}
+.kana button{border:0;background:none;min-height:46px;font-size:17px;font-weight:700;color:var(--greenink);padding:0}.kana button:disabled{color:var(--sub);opacity:.4;font-weight:400;cursor:default}
+.gh{background:var(--yel);color:#17201c;font-weight:700;margin:0;padding:3px 16px;font-size:15px;scroll-margin-top:47px}
+.sea{padding:12px 16px;border-bottom:1px solid var(--line)}.sea .inp{font-size:16px;min-height:46px;border-width:1px}
+.hd{font-size:20px;line-height:1.4;margin:0 0 2px}.mut{color:var(--sub);margin:0 0 16px;font-size:15px}
+.sheet{position:absolute;inset:0;background:#000a;display:flex;align-items:flex-end;z-index:5}.sheet>div{background:var(--face);width:100%;padding:22px 18px;border-radius:18px 18px 0 0}
+
+.view{padding-bottom:env(safe-area-inset-bottom)}
+.info{background:var(--soft);padding:8px 16px;font-size:14px;margin:0;flex:none}
+.doc{margin-top:10px}.big[disabled]{opacity:.55}.big.no{background:var(--soft);color:var(--sub);font-size:17px;font-weight:400}
+</style></head><body>
+<header class="bar" id="bar"></header><p class="info" id="info" role="status" hidden></p>
+<main class="view" id="view"></main><div class="sheet" id="sheet" hidden></div>
+<script>{
+const API='https://script.google.com/macros/s/AKfycbx45Nbq6XgqW0eb0aBoWu8fCMjVWDIkZxFueBneKNatgSfvEabVP4EWDEPeE3fvPgTq/exec';
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const PIN='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M24 3C14.600 3 8 10 8 18.500 8 30 24 45 24 45s16-15 16-26.500C40 10 33.400 3 24 3Zm0 9.500a6.500 6.500 0 1 1 0 13 6.500 6.500 0 0 1 0-13Z"/></svg>';
+const DOC='<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.500" stroke-linejoin="round" stroke-linecap="round" d="M10 4h19l10 10v30H10zM29 4v10h10M17 23h15M17 30h15M17 37h9"/></svg>';
+
+const ROWS={あ:'あいうえお',か:'かきくけこ',さ:'さしすせそ',た:'たちつてと',な:'なにぬねの',は:'はひふへほ',ま:'まみむめも',や:'やゆよ',ら:'らりるれろ',わ:'わをん'};
+const SMALL={ぁ:'あ',ぃ:'い',ぅ:'う',ぇ:'え',ぉ:'お',ゃ:'や',ゅ:'ゆ',ょ:'よ',っ:'つ',ゎ:'わ'};
+const hira=s=>String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/\s/g,'');
+const gyo=y=>{let c=hira(y).normalize('NFD')[0]||'';c=SMALL[c]||c;return Object.keys(ROWS).find(k=>ROWS[k].includes(c))||'他'};
+const cmp=(a,b)=>a.localeCompare(b,'ja',{numeric:true});
+const https=u=>/^https:\/\//.test(u)?u:'#';
+const KEY='genba-navi-v1',WEEK=7*864e5;
+let st={tokens:[],data:null,at:0},makers=[],busy=false,note='';
+try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(Date.now()-st.at>WEEK)st.data=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const staff=()=>st.data&&st.data.role!=='partner';
+async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+ try{const r=await fetch(API,{method:'POST',body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+function index(){const m=new Map;
+ for(const[mn,my,pn,py,t,rev,u]of(st.data?st.data.sds:[])){if(!m.has(mn))m.set(mn,{n:mn,y:hira(my||mn),p:new Map});const k=m.get(mn);if(!k.p.has(pn))k.p.set(pn,{m:mn,n:pn,y:hira(py||pn),f:[]});k.p.get(pn).f.push({t,rev,u})}
+ makers=[...m.values()].sort((a,b)=>cmp(a.y,b.y));makers.forEach(k=>{k.p=[...k.p.values()].sort((a,b)=>cmp(a.y,b.y));k.p.forEach(p=>p.f.sort((a,b)=>cmp(b.t.includes('主剤')?'1':'0',a.t.includes('主剤')?'1':'0')||cmp(a.t,b.t)))})}
+const now=()=>{const v=history.state&&history.state.v;return!st.data?['login']:v&&S[v[0]]?v:['menu']};
+const go=(...v)=>{history.pushState({v},'');draw()};
+const bar=(t,r='')=>{const v=now()[0];$('bar').innerHTML=(v!=='menu'&&st.data?'<button type="button" data-back>‹ 戻る</button>':'')+`<strong>${esc(t)}</strong>`+r};
+const row=(t,s,d)=>`<button type="button" class="row" data-go='${esc(JSON.stringify(d))}'><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></button>`;
+const link=(t,s,u)=>`<a class="row" target="_blank" rel="noopener" href="${esc(https(u))}"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></a>`;
+const rev=f=>f.rev?'改訂 '+f.rev:'';
+const list=(a,sub)=>a.map(p=>{const s=[sub?p.m:'',p.f.length>1?p.f.length+'件のPDF':rev(p.f[0])].filter(Boolean).join('　');return p.f.length>1?row(p.n,s,['files',p.m,p.n]):link(p.n,s,p.f[0].u)}).join('');
+const empty=t=>`<p class="pad">${t}</p>`;
+const mk=()=>makers.map(m=>row(m.n,m.p.length+'件',['paints',m.n])).join('')||empty('SDSはまだ登録されていません。');
+const S={
+login(){bar(st.data?'現場を追加':'現場ナビ');return`<form class="pad" id="f"><h2 class="hd">合言葉を入れてください</h2><p class="mut">会社から聞いた合言葉です。このスマホでは、次回から入力は要りません。</p><label for="code" class="mut">合言葉</label><input class="inp" id="code" autocomplete="off" autocapitalize="off" enterkeyhint="go"><p class="err" id="err" role="alert">${esc(note)}</p><button class="big" id="ok">開く</button></form>`},
+menu(){const s=staff();bar('現場ナビ',`<button type="button" data-out>${esc(s?st.data.name||'社員':'協力業者')}</button>`);return`<div class="menu"><button type="button" class="m1" data-go='["${s?'clients':'mysites'}"]'>${PIN}<div><b>地図</b><span>${s?'取引先から現場を選ぶ':'担当の現場を見る'}</span></div></button><button type="button" class="m2" data-go='["makers"]'>${DOC}<div><b>SDS</b><span>塗料の安全データシート</span></div></button></div>`},
+clients(){bar('取引先');return[...new Set(st.data.sites.map(s=>s.c))].sort((a,b)=>cmp(a.normalize('NFKC'),b.normalize('NFKC'))).map(c=>row(c,st.data.sites.filter(s=>s.c===c).length+'現場',['sites',c])).join('')||empty('現場はまだ登録されていません。')},
+sites(c){bar(c);return st.data.sites.filter(s=>s.c===c).map(s=>row(s.n,s.d.some(d=>d[0]==='地図')?'':'地図は未登録',['site',s.id])).join('')||empty('表示できる現場がありません。')},
+mysites(){bar('担当の現場');return st.data.sites.map(s=>row(s.n,'',['site',s.id])).join('')+'<div class="pad"><p class="mut">別の現場も担当するときは、その現場の合言葉を追加します。</p><button type="button" class="big" data-go=\'["login"]\'>現場を追加</button></div>'},
+site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図');return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}</div>`+s.d.filter(d=>d!==m).map(d=>link(d[0],/契約明細/.test(d[0])?'管理者だけに表示':'',d[1])).join('')},
+makers(){bar('塗料メーカー');return`<div class="sea"><label for="q" class="mut">塗料名で探す（全メーカー）</label><input class="inp" id="q" type="search" placeholder="例：ふぁいん" autocomplete="off"></div><div id="res">${mk()}</div>`},
+paints(n){bar(n);const m=makers.find(x=>x.n===n);if(!m)return empty('表示できるSDSがありません。');const ks=Object.keys(ROWS),g=[...ks,'他'].map(k=>[k,m.p.filter(p=>gyo(p.y)===k)]);return`<nav class="kana" aria-label="五十音">${g.slice(0,10).map(([k,v])=>`<button type="button" data-k="${k}" ${v.length?'':'disabled'}>${k}</button>`).join('')}</nav>`+g.filter(x=>x[1].length).map(([k,v])=>`<h3 class="gh" id="k-${k}">${k==='他'?'その他':k+'行'}</h3>${list(v)}`).join('')},
+files(mn,pn){bar(pn);const m=makers.find(x=>x.n===mn),p=m&&m.p.find(x=>x.n===pn);return p?p.f.map(f=>link(f.t,rev(f),f.u)).join(''):empty('表示できるSDSがありません。')}
+};
+function draw(keep){const y=$('view').scrollTop,[v,...a]=now();$('sheet').hidden=true;$('view').innerHTML=S[v](...a);$('view').scrollTop=keep===true?y:0}
+const info=t=>{$('info').textContent=t;$('info').hidden=!t};
+function out(m){st={tokens:[],data:null,at:0};save();index();note=m||'';history.replaceState({v:['menu']},'');info('');draw()}
+async function refresh(){if(!st.tokens.length||busy)return;busy=true;if(!st.data)info('読み込んでいます…');
+ try{const r=await call({action:'data',tokens:st.tokens});
+  if(r.ok){const old=JSON.stringify(st.data),first=!st.data;st.tokens=r.tokens;delete r.tokens;st.data=r;st.at=Date.now();save();info('');if(JSON.stringify(r)!==old){index();const typing=['q','code'].some(i=>$(i)&&$(i).value);if(first||!typing)draw(true)}}
+  else if(r.error==='ended')out('この合言葉は使えなくなりました。会社に確認してください。');
+  else throw 0}
+ catch(e){info(st.data?'電波が弱いため、前回の内容を表示しています。':'つながりませんでした。電波のよい場所で開き直してください。')}
+ finally{busy=false}}
+const MSG={wrong:'合言葉が違います。もう一度入れてください。',ended:'この合言葉は使えなくなりました。会社に確認してください。',busy:'入力の間違いが続いたため、受付を止めています。10分ほど待ってください。'};
+async function enter(c){const e=$('err'),b=$('ok');if(!c.trim()){e.textContent='合言葉を入れてください。';return}
+ b.disabled=true;b.textContent='確認しています…';e.textContent='';const add=!!st.data;
+ try{const r=await call({action:'login',code:c});
+  if(!r.ok){e.textContent=MSG[r.error]||'うまく確認できませんでした。少し待ってからもう一度押してください。';return}
+  const d=await call({action:'data',tokens:[...new Set([...st.tokens,r.token])]});if(!d.ok)throw 0;
+  st.tokens=d.tokens;delete d.tokens;st.data=d;st.at=Date.now();note='';save();index();info('');
+  if(add)history.back();else{history.replaceState({v:['menu']},'');draw()}}
+ catch(x){e.textContent='つながりませんでした。電波のよい場所でもう一度押してください。'}
+ finally{b.disabled=false;b.textContent='開く'}}
+$('view').addEventListener('submit',e=>{e.preventDefault();enter($('code').value)});
+$('view').addEventListener('input',e=>{if(e.target.id!=='q')return;const q=hira(e.target.value),r=makers.flatMap(m=>m.p).filter(p=>p.y.includes(q)||hira(p.n).includes(q)).sort((a,b)=>cmp(a.y,b.y));$('res').innerHTML=!q?mk():r.length?list(r,1):empty('見つかりません。別の言葉で探してください。')});
+document.body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.go)go(...JSON.parse(d.go));
+ else if('back'in d)history.back();
+ else if('out'in d){$('sheet').innerHTML='<div><h2 class="hd">合言葉を入れ直しますか</h2><p class="mut">このスマホに覚えた合言葉を消して、最初の画面に戻ります。</p><button type="button" class="big" data-reset>入れ直す</button><button type="button" class="row off" data-close>やめる</button></div>';$('sheet').hidden=false}
+ else if('reset'in d)out();
+ else if('close'in d)$('sheet').hidden=true;
+ else if(d.k)$('k-'+d.k).scrollIntoView({block:'start'})});
+addEventListener('popstate',()=>draw());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-st.at>60000)refresh()});
+if(!history.state)history.replaceState({v:['menu']},'');
+index();draw();refresh();
+}</script></body></html>
