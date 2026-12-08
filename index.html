@@ -45,9 +45,24 @@ button,input{font:inherit;color:inherit}button{cursor:pointer}
 .view{padding-bottom:env(safe-area-inset-bottom)}
 .info{background:var(--soft);padding:8px 16px;font-size:14px;margin:0;flex:none}
 .doc{margin-top:10px}.big[disabled]{opacity:.55}.big.no{background:var(--soft);color:var(--sub);font-size:17px;font-weight:400}
+.menu.three{grid-template-rows:1fr 1fr auto}.menu.three svg{width:60px;height:60px}.menu .m3{background:#17201c;color:#fff;flex-direction:row;align-items:center;padding:16px 22px;min-height:76px}.menu .m3 b{font-size:24px}
+.cnt{background:var(--yel);color:#17201c;border-radius:99px;padding:2px 12px;font-weight:700;font-size:15px!important;white-space:nowrap}
+.sec{font-size:15px;font-weight:700;margin:0;padding:16px 16px 6px;color:var(--sub)}
+.todo{border-left:0}.todo .row{background:light-dark(#fff7d6,#3a3312)}
+.pick{display:grid;gap:8px}.pick button{display:block;text-align:left;border:2px solid var(--line);background:var(--face);border-radius:12px;padding:10px 14px;min-height:56px}.pick button[aria-pressed=true]{border-color:#137a62;background:var(--soft)}.pick b{display:block;font-size:17px}.pick span{color:var(--sub);font-size:14px}.pick button[aria-pressed=true] b::after{content:"　← 今はこれ";color:var(--greenink);font-size:14px}
+.blk{padding:16px;border-bottom:8px solid var(--soft)}.blk h3{font-size:18px;margin:0 0 8px}
+.ln{display:flex;align-items:center;gap:8px;min-height:48px;border-bottom:1px solid var(--line)}.ln>span{flex:1;line-height:1.35;overflow-wrap:anywhere}
+.sm{border:1px solid var(--sub);background:var(--face);border-radius:9px;min-height:44px;padding:4px 14px;white-space:nowrap;display:inline-flex;align-items:center;text-decoration:none}.sm.add{border-color:#137a62;color:var(--greenink);font-weight:700}
+label.sm{cursor:pointer;position:relative}label.sm input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}label.sm:focus-within{outline:3px solid #2f7fe0}
+.code{font-size:28px;font-weight:700;margin:0 0 10px}.btns{display:flex;flex-wrap:wrap;gap:8px}.f{display:block;margin:0 0 14px}.f>span{display:block;margin-bottom:4px}
+.sheet>div{max-height:92%;overflow-y:auto}.sheet .sm{width:100%;justify-content:center;margin-top:10px;min-height:50px}.red{background:#b3261e}
+textarea.inp{font-size:15px;height:210px;line-height:1.5}select.inp{font-size:17px}
+.toast{pointer-events:none;position:absolute;left:14px;right:14px;bottom:16px;background:#17201c;color:#fff;border:1px solid #fff5;border-radius:12px;padding:13px 16px;z-index:9}
+.sheet>form{background:var(--face);width:100%;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;max-height:94%;overflow-y:auto}.toast{bottom:calc(16px + env(safe-area-inset-bottom))}.todo{overflow:hidden}.warn{color:var(--red)}
+.pick button:disabled{opacity:.6}.wait{position:absolute;inset:0;background:#000a;display:grid;place-items:center;z-index:8;color:#fff;font-size:18px;text-align:center;padding:20px}
 </style></head><body>
 <header class="bar" id="bar"></header><p class="info" id="info" role="status" hidden></p>
-<main class="view" id="view"></main><div class="sheet" id="sheet" hidden></div>
+<main class="view" id="view"></main><div class="sheet" id="sheet" hidden></div><div class="wait" id="wait" role="status" hidden></div><div class="toast" id="toast" role="status" hidden></div>
 <script>{
 const API='https://script.google.com/macros/s/AKfycbx45Nbq6XgqW0eb0aBoWu8fCMjVWDIkZxFueBneKNatgSfvEabVP4EWDEPeE3fvPgTq/exec';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -66,12 +81,15 @@ try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(Date.now()-st.at>WEEK)st.data=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const staff=()=>st.data&&st.data.role!=='partner';
-async function call(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
+async function call(body,ms=30000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(API,{method:'POST',body:JSON.stringify(body),signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
 function index(){const m=new Map;
  for(const[mn,my,pn,py,t,rev,u]of(st.data?st.data.sds:[])){if(!m.has(mn))m.set(mn,{n:mn,y:hira(my||mn),p:new Map});const k=m.get(mn);if(!k.p.has(pn))k.p.set(pn,{m:mn,n:pn,y:hira(py||pn),f:[]});k.p.get(pn).f.push({t,rev,u})}
  makers=[...m.values()].sort((a,b)=>cmp(a.y,b.y));makers.forEach(k=>{k.p=[...k.p.values()].sort((a,b)=>cmp(a.y,b.y));k.p.forEach(p=>p.f.sort((a,b)=>cmp(b.t.includes('主剤')?'1':'0',a.t.includes('主剤')?'1':'0')||cmp(a.t,b.t)))})}
-const now=()=>{const v=history.state&&history.state.v;return!st.data?['login']:v&&S[v[0]]?v:['menu']};
+const isAdm=()=>st.data&&st.data.role==='admin',ADM=['kanri','esites','edit','esds','estaff','person','etypes'];
+let A=null,pass='';try{pass=sessionStorage.getItem(KEY)||''}catch(e){}
+const setPass=p=>{pass=p||'';try{pass?sessionStorage.setItem(KEY,pass):sessionStorage.removeItem(KEY)}catch(e){}};
+const now=()=>{const v=history.state&&history.state.v;if(!st.data)return['login'];if(!v||!S[v[0]])return['menu'];if(ADM.includes(v[0])){if(!isAdm())return['menu'];if(!A)return['pin']}return v};
 const go=(...v)=>{history.pushState({v},'');draw()};
 const bar=(t,r='')=>{const v=now()[0];$('bar').innerHTML=(v!=='menu'&&st.data?'<button type="button" data-back>‹ 戻る</button>':'')+`<strong>${esc(t)}</strong>`+r};
 const row=(t,s,d)=>`<button type="button" class="row" data-go='${esc(JSON.stringify(d))}'><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></button>`;
@@ -80,23 +98,36 @@ const rev=f=>f.rev?'改訂 '+f.rev:'';
 const list=(a,sub)=>a.map(p=>{const s=[sub?p.m:'',p.f.length>1?p.f.length+'件のPDF':rev(p.f[0])].filter(Boolean).join('　');return p.f.length>1?row(p.n,s,['files',p.m,p.n]):link(p.n,s,p.f[0].u)}).join('');
 const empty=t=>`<p class="pad">${t}</p>`;
 const mk=()=>makers.map(m=>row(m.n,m.p.length+'件',['paints',m.n])).join('')||empty('SDSはまだ登録されていません。');
+const ST=[['進行中','社員と協力業者が見られます'],['協力業者停止','社員だけが見られます'],['終了','誰の画面にも出ません']],LV=['協力業者まで','社員まで','管理者だけ'];
 const S={
 login(){bar(st.data?'現場を追加':'現場ナビ');return`<form class="pad" id="f"><h2 class="hd">合言葉を入れてください</h2><p class="mut">会社から聞いた合言葉です。このスマホでは、次回から入力は要りません。</p><label for="code" class="mut">合言葉</label><input class="inp" id="code" autocomplete="off" autocapitalize="off" enterkeyhint="go"><p class="err" id="err" role="alert">${esc(note)}</p><button class="big" id="ok">開く</button></form>`},
-menu(){const s=staff();bar('現場ナビ',`<button type="button" data-out>${esc(s?st.data.name||'社員':'協力業者')}</button>`);return`<div class="menu"><button type="button" class="m1" data-go='["${s?'clients':'mysites'}"]'>${PIN}<div><b>地図</b><span>${s?'取引先から現場を選ぶ':'担当の現場を見る'}</span></div></button><button type="button" class="m2" data-go='["makers"]'>${DOC}<div><b>SDS</b><span>塗料の安全データシート</span></div></button></div>`},
+menu(){const s=staff(),n=st.data.todo;bar('現場ナビ',`<button type="button" data-out>${esc(s?st.data.name||'社員':'協力業者')}</button>`);return`<div class="menu ${isAdm()?'three':''}"><button type="button" class="m1" data-go='["${s?'clients':'mysites'}"]'>${PIN}<div><b>地図</b><span>${s?'取引先から現場を選ぶ':'担当の現場を見る'}</span></div></button><button type="button" class="m2" data-go='["makers"]'>${DOC}<div><b>SDS</b><span>塗料の安全データシート</span></div></button>${isAdm()?`<button type="button" class="m3" data-go='["kanri"]'><div><b>管理</b><span>登録と変更</span></div>${n?`<span class="cnt">やること ${n}件</span>`:''}</button>`:''}</div>`},
+pin(){bar('管理');if(pass){setTimeout(loadA);return'<p class="pad">読み込んでいます…</p>'}const f=!st.data.pin;return`<form class="pad" id="pinf"><h2 class="hd">${f?'管理番号を決めてください':'管理番号を入れてください'}</h2><p class="mut">${f?'4〜8けたの数字です。スマホを落としたときに、ほかの人に台帳を変えられないようにします。':'一度入れると1時間は聞きません。'}</p><label class="f"><span>管理番号</span><input class="inp" id="pin" type="password" inputmode="numeric" autocomplete="off"></label>${f?'<label class="f"><span>もう一度、同じ番号</span><input class="inp" id="pin2" type="password" inputmode="numeric" autocomplete="off"></label>':''}<p class="err" id="err" role="alert"></p><button class="big" id="ok">${f?'決める':'開く'}</button></form>`},
+kanri(){bar('管理');const t=A.todo;return(t.length?`<h2 class="sec">やること</h2><div class="todo">${t.map((x,i)=>x.k==='map'?row('地図を登録する',x.n,['edit',x.id]):`<button type="button" class="row" data-do="todo" data-i="${i}"><span>${{prep:'現場資料の準備をする',kana:'ふりがなを入れる',doc:'PDFを確認する'}[x.k]}<small>${esc(x.k==='prep'?'最初の1回だけ':x.n)}</small></span></button>`).join('')}</div>`:'<p class="pad">やることはありません。</p>')+'<h2 class="sec">登録と変更</h2>'+row('現場','地図・資料・合言葉・工事の終了',['esites'])+row('SDS','塗料のPDFを追加',['esds'])+row('社員','追加・退職・管理者の指定',['estaff'])+row('資料の種類','図面などを増やす・見せる範囲',['etypes'])+'<div class="pad"><button type="button" class="sm" data-do="sync">ドライブから読み込む</button><p class="mut" style="margin:8px 0 0">ドライブに直接入れたPDFを、すぐ出したいときに押します。</p></div>'},
+esites(){bar('現場の管理');const g=(t,a)=>a.length?`<h2 class="sec">${t}</h2>`+a.map(s=>row(s.n,s.c+(/^https:/.test(s.map)?'':'　地図は未登録'),['edit',s.id])).join(''):'';return'<div class="pad"><button type="button" class="big" data-do="addsite">＋ 現場を追加</button></div>'+ST.map(x=>g(x[0],A.sites.filter(s=>s.st===x[0]))).join('')+g('状態が空欄',A.sites.filter(s=>!ST.some(x=>x[0]===s.st)))},
+edit(id){bar('現場の編集');const s=A.sites.find(x=>x.id===id);if(!s)return empty('この現場が見つかりません。');const on=s.st==='進行中',i=`data-id="${esc(id)}"`,ms=/^https:/.test(s.map);return`<div class="blk"><h2 class="hd">${esc(s.n)}</h2><p class="mut" style="margin:0">${esc(s.c)}</p></div>
+<div class="blk"><h3>地図</h3>${ms?`<div class="btns"><a class="sm" target="_blank" rel="noopener" href="${esc(s.map)}">開いて確認</a><button type="button" class="sm" data-do="map" ${i}>変更</button></div>`:`<p class="mut">まだ登録されていません。</p><button type="button" class="big" data-do="map" ${i}>地図を登録</button>`}</div>
+<div class="blk"><h3>資料</h3>${!A.prep?'<p class="mut" style="margin:0">先に、管理画面の「やること」から「現場資料の準備」をしてください。</p>':(s.st==='終了'?'<p class="mut">終了した現場には追加できません。</p>':'')+A.types.map(t=>`<div class="ln"><span><b>${esc(t.n)}</b><small class="mut" style="display:block;margin:0">${LV[t.lv-1]}</small></span>${s.st==='終了'?'':`<label class="sm add">＋ PDF<input type="file" accept="application/pdf,.pdf" data-up="${esc(t.n)}" ${i} aria-label="${esc(t.n)}のPDFを追加"></label>`}</div>${s.f.filter(x=>x.t===t.n).map(x=>`<div class="ln"><span>　${esc(x.n)}${x.ng?'<small class="warn">（確認が必要なため出していません）</small>':''}</span><button type="button" class="sm" data-do="off" ${i} data-file="${esc(x.id)}">外す</button></div>`).join('')}`).join('')}</div>
+<div class="blk"><h3>協力業者の合言葉</h3>${!on?'<p class="mut" style="margin:0">今は使えません。「進行中」にすると使えます。</p>':`<p class="code">${esc(s.code)}</p><div class="btns"><button type="button" class="sm add" data-do="invite" ${i}>案内文を作る</button><button type="button" class="sm" data-do="recode" ${i}>合言葉を変える</button></div>`}</div>
+<div class="blk"><h3>工事の状態</h3><div class="pick">${ST.map((x,k)=>`<button type="button" aria-pressed="${s.st===x[0]}" data-do="state" ${i} data-k="${k}"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div><p class="mut" style="margin:10px 0 0">日報の候補には影響しません。</p></div>`},
+esds(){bar('SDSの管理');return`<form class="pad" id="sdsf"><label class="f"><span>塗料メーカー</span><select class="inp" id="sm">${makers.map(x=>`<option>${esc(x.n)}</option>`).join('')}<option value="">新しいメーカー</option></select></label><label class="f" id="nmw" ${makers.length?'hidden':''}><span>新しいメーカーの名前</span><input class="inp" id="nm" autocomplete="off" placeholder="例：エスケー化研"></label><label class="f"><span>塗料名</span><input class="inp" id="sn" autocomplete="off" placeholder="例：1液ファインウレタン"></label><label class="f"><span>ふりがな（空欄なら自動で入ります）</span><input class="inp" id="sy" autocomplete="off"></label><label class="sm add" style="width:100%;justify-content:center;min-height:54px"><span id="sfn">PDFを選ぶ</span><input type="file" accept="application/pdf,.pdf" id="sfile"></label><p class="err" id="err" role="alert"></p><button class="big">追加する</button><p class="mut" style="margin:14px 0 0">主剤と硬化剤があるときは、同じ塗料名で2回追加します。</p></form>`},
+estaff(){bar('社員の管理');return'<div class="pad"><button type="button" class="big" data-do="addstaff">＋ 社員を追加</button></div>'+[['在籍',true],['退職',false]].map(([t,o])=>{const a=A.staff.filter(s=>s.on===o);return a.length?`<h2 class="sec">${t}</h2>`+a.map(s=>row(s.n,s.ad?'管理者':'社員',['person',s.n])).join(''):''}).join('')},
+person(n){bar('社員の編集');const s=A.staff.find(x=>x.n===n);if(!s)return empty('この社員が見つかりません。');const i=`data-n="${esc(n)}"`;return`<div class="blk"><h2 class="hd">${esc(n)}</h2><p class="mut">合言葉</p>${s.on?`<p class="code">${esc(s.code)}</p><button type="button" class="sm" data-do="precode" ${i}>合言葉を変える</button>`:'<p style="margin:0">退職のため使えません。</p>'}</div>${s.on?`<div class="blk"><h3>見られる範囲</h3><div class="pick">${[['社員','地図・SDS・施工明細など'],['管理者','契約明細と、この管理画面も使えます']].map((x,k)=>`<button type="button" aria-pressed="${s.ad===!!k}" data-do="role" ${i} data-k="${k}"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div></div>`:''}<div class="blk"><button type="button" class="sm" data-do="retire" ${i}>${s.on?'退職にする':'在籍に戻す'}</button></div>`},
+etypes(){bar('資料の種類');return'<div class="pad"><button type="button" class="big" data-do="addtype">＋ 種類を追加</button></div>'+A.types.map(t=>`<div class="blk"><h3>${esc(t.n)}</h3>${/契約明細|金入/.test(t.n)?'<p class="mut" style="margin:0">管理者だけ（変更できません）</p>':`<label class="f" style="margin:0"><span class="mut">見られる人</span><select class="inp" data-lv="${esc(t.n)}">${LV.map((x,k)=>`<option value="${k+1}" ${k+1===t.lv?'selected':''}>${x}</option>`).join('')}</select></label>`}</div>`).join('')},
 clients(){bar('取引先');return[...new Set(st.data.sites.map(s=>s.c))].sort((a,b)=>cmp(a.normalize('NFKC'),b.normalize('NFKC'))).map(c=>row(c,st.data.sites.filter(s=>s.c===c).length+'現場',['sites',c])).join('')||empty('現場はまだ登録されていません。')},
 sites(c){bar(c);return st.data.sites.filter(s=>s.c===c).map(s=>row(s.n,s.d.some(d=>d[0]==='地図')?'':'地図は未登録',['site',s.id])).join('')||empty('表示できる現場がありません。')},
 mysites(){bar('担当の現場');return st.data.sites.map(s=>row(s.n,'',['site',s.id])).join('')+'<div class="pad"><p class="mut">別の現場も担当するときは、その現場の合言葉を追加します。</p><button type="button" class="big" data-go=\'["login"]\'>現場を追加</button></div>'},
-site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図');return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}</div>`+s.d.filter(d=>d!==m).map(d=>link(d[0],/契約明細/.test(d[0])?'管理者だけに表示':'',d[1])).join('')},
+site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図');return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}${isAdm()?`<button type="button" class="sm" style="margin-top:12px" data-go='${esc(JSON.stringify(['edit',id]))}'>この現場を編集</button>`:''}</div>`+s.d.filter(d=>d!==m).map(d=>link(d[0],/契約明細/.test(d[0])?'管理者だけに表示':'',d[1])).join('')},
 makers(){bar('塗料メーカー');return`<div class="sea"><label for="q" class="mut">塗料名で探す（全メーカー）</label><input class="inp" id="q" type="search" placeholder="例：ふぁいん" autocomplete="off"></div><div id="res">${mk()}</div>`},
 paints(n){bar(n);const m=makers.find(x=>x.n===n);if(!m)return empty('表示できるSDSがありません。');const ks=Object.keys(ROWS),g=[...ks,'他'].map(k=>[k,m.p.filter(p=>gyo(p.y)===k)]);return`<nav class="kana" aria-label="五十音">${g.slice(0,10).map(([k,v])=>`<button type="button" data-k="${k}" ${v.length?'':'disabled'}>${k}</button>`).join('')}</nav>`+g.filter(x=>x[1].length).map(([k,v])=>`<h3 class="gh" id="k-${k}">${k==='他'?'その他':k+'行'}</h3>${list(v)}`).join('')},
 files(mn,pn){bar(pn);const m=makers.find(x=>x.n===mn),p=m&&m.p.find(x=>x.n===pn);return p?p.f.map(f=>link(f.t,rev(f),f.u)).join(''):empty('表示できるSDSがありません。')}
 };
 function draw(keep){const y=$('view').scrollTop,[v,...a]=now();$('sheet').hidden=true;$('view').innerHTML=S[v](...a);$('view').scrollTop=keep===true?y:0}
 const info=t=>{$('info').textContent=t;$('info').hidden=!t};
-function out(m){st={tokens:[],data:null,at:0};save();index();note=m||'';history.replaceState({v:['menu']},'');info('');draw()}
+function out(m){A=null;setPass('');st={tokens:[],data:null,at:0};save();index();note=m||'';history.replaceState({v:['menu']},'');info('');draw()}
 async function refresh(){if(!st.tokens.length||busy)return;busy=true;if(!st.data)info('読み込んでいます…');
  try{const r=await call({action:'data',tokens:st.tokens});
-  if(r.ok){const old=JSON.stringify(st.data),first=!st.data;st.tokens=r.tokens;delete r.tokens;st.data=r;st.at=Date.now();save();info('');if(JSON.stringify(r)!==old){index();const typing=['q','code'].some(i=>$(i)&&$(i).value);if(first||!typing)draw(true)}}
+  if(r.ok){const old=JSON.stringify(st.data),first=!st.data;st.tokens=r.tokens;delete r.tokens;st.data=r;st.at=Date.now();save();info('');if(JSON.stringify(r)!==old){index();const typing=!$('sheet').hidden||!$('wait').hidden||[...$('view').querySelectorAll('input')].some(i=>i.value);if(first||!typing)draw(true)}}
   else if(r.error==='ended')out('この合言葉は使えなくなりました。会社に確認してください。');
   else throw 0}
  catch(e){info(st.data?'電波が弱いため、前回の内容を表示しています。':'つながりませんでした。電波のよい場所で開き直してください。')}
@@ -111,14 +142,72 @@ async function enter(c){const e=$('err'),b=$('ok');if(!c.trim()){e.textContent='
   if(add)history.back();else{history.replaceState({v:['menu']},'');draw()}}
  catch(x){e.textContent='つながりませんでした。電波のよい場所でもう一度押してください。'}
  finally{b.disabled=false;b.textContent='開く'}}
-$('view').addEventListener('submit',e=>{e.preventDefault();enter($('code').value)});
+
+/* ---- 管理 ---- */
+let tm;const say=(t,ms=3200)=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,ms)};
+const wait=t=>{$('wait').textContent=t||'';$('wait').hidden=!t};
+const NET='つながりませんでした。反映されているか確かめてから、もう一度押してください。';
+async function adm(op,args,ms=60000){let r;try{r=await call({action:'admin',tokens:st.tokens,pass,op,args},ms)}catch(e){return{msg:NET}}
+ if(r.ok){if(r.token)st.tokens=[r.token];if(r.pass)setPass(r.pass);A=r.admin;st.data.todo=A.todo.length;save();return r}
+ if(r.error==='pin'){A=null;setPass('');$('sheet').hidden=true;draw();say(r.msg);return{msg:r.msg}}
+ if(r.error==='notadmin'){A=null;setPass('');history.replaceState({v:['menu']},'');draw();refresh();say(r.msg);return{msg:r.msg}}
+ return{msg:r.error==='say'?r.msg:'うまくいきませんでした。少し待ってから、もう一度押してください。'}}
+let loading=false;async function loadA(){if(loading)return;loading=true;const r=await adm('get');loading=false;if(r.ok)draw();else if(pass)$('view').innerHTML=`<div class="pad"><p>${esc(r.msg)}</p><button type="button" class="big" data-do="reload">もう一度読み込む</button></div>`}
+async function pinGo(){const p=$('pin').value.normalize('NFKC'),e=$('err'),b=$('ok'),t=b.textContent;if($('pin2')){if(!/^\d{4,8}$/.test(p)){e.textContent='4〜8けたの数字にしてください。';return}if(p!==$('pin2').value.normalize('NFKC')){e.textContent='2つの番号が違います。';return}}
+ b.disabled=true;b.textContent='確認しています…';e.textContent='';
+ try{const r=await call({action:'admin',tokens:st.tokens,op:'pin',pin:p},60000);if(r.ok){setPass(r.pass);A=r.admin;st.data.pin=true;st.data.todo=A.todo.length;save();draw();return}e.textContent=r.msg||'うまく確認できませんでした。少し待ってから、もう一度押してください。'}
+ catch(x){e.textContent='つながりませんでした。電波のよい場所でもう一度押してください。'}b.disabled=false;b.textContent=t}
+let yes=null;
+function ask(title,body,label,fn,red){$('toast').hidden=true;yes=fn;$('sheet').innerHTML=`<form id="askf"><h2 class="hd">${esc(title)}</h2>${body}<p class="err" id="aerr" role="alert"></p><button class="big ${red?'red':''}" id="aok">${esc(label)}</button><button type="button" class="sm" data-close>やめる</button></form>`;$('sheet').hidden=false}
+/* fnは [操作名, 内容, 終わったときの言葉, 次の画面] か、エラーの言葉を返す */
+async function askGo(){const q=yes(),e=$('aerr'),b=$('aok');if(!q)return;if(typeof q==='string'){e.textContent=q;return}
+ const t=b.textContent,c=$('sheet').querySelector('[data-close]');b.disabled=c.disabled=true;b.textContent='処理しています…';e.textContent='';
+ const r=await adm(q[0],q[1]);if(!r.ok){b.disabled=c.disabled=false;b.textContent=t;e.textContent=r.msg;return}
+ $('sheet').hidden=true;const n=q[3]&&q[3](r);if(n)go(...n);else draw(true);say(r.warn||q[2],r.warn?9000:3200);refresh()}
+$('sheet').addEventListener('submit',e=>{e.preventDefault();if(!$('aok').disabled)askGo()});
+const fld=(i,l,v='',p='')=>`<label class="f"><span>${l}</span><input class="inp" id="${i}" value="${esc(v)}" placeholder="${p}" autocomplete="off"></label>`;
+const val=i=>$(i).value.trim(),P=(t,m)=>`<p>${t}</p>${m?`<p class="mut">${m}</p>`:''}`;
+const sel=(i,v)=>`<label class="f"><span>見られる人</span><select class="inp" id="${i}">${LV.map((x,k)=>`<option value="${k+1}" ${k+1===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
+const site=d=>A.sites.find(x=>x.id===d.id),who=d=>A.staff.find(x=>x.n===d.n);
+const ACT={
+reload(){draw()},
+todo(d){const x=A.todo[d.i];
+ if(x.k==='prep')ask('現場資料の準備',P('今からドライブに「現場資料」フォルダを作り、その中に現場ごとのフォルダを作ります。良いでしょうか？','施工要領書と施工明細のフォルダは「リンクを知っている全員が閲覧できる」設定になります。契約明細のフォルダは、その設定にしません。'),'準備する',()=>['prep',{},'準備しました。フォルダは数分でできます']);
+ else if(x.k==='kana')ask('ふりがなを入れる',P(esc((x.t==='m'?'':x.m+'　')+x.n))+fld('ky','ふりがな'),'登録する',()=>val('ky')?['kana',{t:x.t,m:x.m,n:x.n,y:val('ky')},'登録しました']:'ふりがなを入れてください。');
+ else{ask('PDFの確認',P(esc(x.n),esc(x.why)+'　安全のため、アプリには出していません。現場の編集画面で「外す」を押し、正しい欄に入れ直してください。'),'分かりました',()=>{$('sheet').hidden=true})}},
+async sync(){wait('受け付けています…');const r=await adm('sync');wait();say(r.ok?'受け付けました。数分でアプリに出ます':r.msg)},
+map(d){const s=site(d);ask('地図を登録','<p class="mut">Googleマップで現場を開き、「共有」→「リンクをコピー」を押してから、下の欄に貼り付けます。</p>'+fld('mu','地図のURL',s.map,'https://maps.app.goo.gl/…'),'登録する',()=>{const u=val('mu').match(/https:\/\/\S+/);return u?['map',{id:s.id,url:u[0]},'地図を登録しました']:'https:// で始まるURLを貼り付けてください。'})},
+addsite(){ask('現場を追加',`<label class="f"><span>取引先</span><input class="inp" id="nc" list="cl" autocomplete="off" placeholder="選ぶか、入力"></label><datalist id="cl">${[...new Set(A.sites.map(s=>s.c))].filter(Boolean).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`+fld('nn','現場名')+'<p class="mut">日報の候補にも追加されます。</p>','追加する',()=>val('nc')&&val('nn')?['addSite',{c:val('nc'),n:val('nn')},'追加しました。続けて地図を登録できます',r=>['edit',r.id]]:'取引先と現場名を入れてください。')},
+off(d){const s=site(d),x=s.f.find(f=>f.id===d.file);ask('PDFを外しますか',P(`今から「${esc(x.n)}」をアプリに出ないようにします。良いでしょうか？`,'PDFは削除せず、ドライブの「外したPDF」フォルダに残します。'),'外す',()=>['off',{id:s.id,file:x.id},'外しました'],1)},
+invite(d){const s=site(d);ask('協力業者への案内文',`<textarea class="inp" id="inv" aria-label="案内文">${esc('お世話になっております。株式会社イケモトです。\n下記現場の地図・資料と塗料のSDSを、スマホでご覧いただけます。\n\n現場：'+s.n+'\nURL：'+location.origin+location.pathname+'\n合言葉：'+s.code+'\n\nURLを開き、合言葉を入れてください。\n工事が終わりましたら、合言葉は使えなくなります。')}</textarea><p class="mut">コピーして、LINEやメールに貼り付けます。</p>`,'コピーする',()=>{const t=$('inv');t.focus();t.select();const ok=()=>{$('sheet').hidden=true;say('コピーしました')},ng=()=>{$('aerr').textContent='コピーできませんでした。文を長押しして、コピーしてください。'};if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(ok,ng);else ng()})},
+recode(d){const s=site(d);ask('合言葉を変えますか',P('今からこの現場の合言葉を変えます。良いでしょうか？','今の合言葉を使っている協力業者は見られなくなります。続けて見てもらう方には、新しい合言葉を伝えてください。'),'変える',()=>['recode',{id:s.id},'合言葉を変えました'],1)},
+state(d){const s=site(d),x=ST[d.k];if(s.st===x[0])return;ask(`「${x[0]}」にしますか`,P(`今から「${esc(s.n)}」を「${x[0]}」にします。良いでしょうか？`,x[1]+'。あとで元に戻せます。日報の候補には影響しません。'),x[0]+'にする',()=>['state',{id:s.id,v:x[0]},x[0]+'にしました'],x[0]==='終了')},
+addstaff(){ask('社員を追加',fld('pn','氏名')+'<p class="mut">合言葉は自動で作ります。</p>','追加する',()=>{const n=val('pn');return n?['addStaff',{n},'追加しました。合言葉を本人に伝えてください',()=>['person',n]]:'氏名を入れてください。'})},
+precode(d){const s=who(d);ask('合言葉を変えますか',P(`今から${esc(s.n)}さんの合言葉を変えます。良いでしょうか？`,'スマホを落としたときなどに使います。本人は新しい合言葉を1回入れ直します。'+(s.ad?'管理番号も決め直しになります（ご自分のこのスマホは、そのまま使えます）。':'')),'変える',()=>['staffRecode',{n:s.n},'合言葉を変えました'],1)},
+role(d){const s=who(d),k=d.k==='1';if(s.ad===k)return;ask(k?'管理者にしますか':'社員に変えますか',P(`今から${esc(s.n)}さんを${k?'管理者':'社員'}にします。良いでしょうか？`,k?'契約明細の表示と、この管理画面が使えるようになります。契約明細のPDFを開くには、ドライブの「現場資料」フォルダをその方のGmailで共有する必要があります。':'契約明細と管理画面は使えなくなります。ドライブの「現場資料」フォルダを共有していたら、そちらも外してください。'),k?'管理者にする':'社員にする',()=>['staffRole',{n:s.n,ad:k},'変更しました'])},
+retire(d){const s=who(d);ask(s.on?'退職にしますか':'在籍に戻しますか',P(`今から${esc(s.n)}さんを「${s.on?'退職':'在籍'}」にします。良いでしょうか？`,s.on?'この方のスマホだけ見られなくなります。ほかの社員には影響しません。'+(s.ad?'台帳とドライブの「現場資料」フォルダを共有していたら、そちらも外してください。':''):'前の合言葉で、また見られるようになります。'),s.on?'退職にする':'在籍に戻す',()=>['staffState',{n:s.n,on:!s.on},'変更しました'],s.on)},
+addtype(){ask('資料の種類を追加',fld('tn','種類の名前','','例：図面')+sel('tl',2)+'<p class="mut">金額の入った資料は「管理者だけ」にしてください。</p>','追加する',()=>val('tn')?['addType',{n:val('tn'),lv:+$('tl').value},'すべての現場に追加しました']:'名前を入れてください。')}
+};
+const read=f=>new Promise((ok,ng)=>{const r=new FileReader;r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.onerror=ng;r.readAsDataURL(f)});
+const bad=f=>!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'?'PDFを選んでください。':f.size>20*1048576?'PDFが大きすぎます。20MBまでにしてください。':'';
+async function send(op,args,f){wait('PDFを送っています…\nこの画面のままお待ちください');let d;try{d=await read(f)}catch(e){wait();return{msg:'PDFを読み込めませんでした。'}}const r=await adm(op,{...args,name:f.name,data:d},240000);wait();return r}
+async function sdsGo(){const m=$('sm').value||val('nm'),p=val('sn'),f=$('sfile').files[0],e=$('err');if(!m||!p||!f){e.textContent='メーカー・塗料名・PDFをそろえてください。';return}if(bad(f)){e.textContent=bad(f);return}e.textContent='';
+ const r=await send('addSds',{m,p,y:val('sy')},f);if(!r.ok){if($('err'))$('err').textContent=r.msg;return}$('sn').value=$('sy').value=$('sfile').value='';$('sfn').textContent='PDFを選ぶ';say(p+' を追加しました');await refresh();if(now()[0]==='esds'&&$('sm')&&[...$('sm').options].some(o=>o.text===m))$('sm').value=m,$('nmw').hidden=true,$('nm').value=''}
+$('view').addEventListener('submit',e=>{e.preventDefault();({pinf:pinGo,sdsf:sdsGo})[e.target.id]?.()??(e.target.id==='f'&&enter($('code').value))});
+$('view').addEventListener('change',async e=>{const t=e.target,d=t.dataset;
+ if(d.up&&t.files[0]){const f=t.files[0],b=bad(f);if(b){t.value='';say(b,6000);return}ask('PDFを追加しますか',P(`「${esc(f.name)}」を「${esc(d.up)}」に追加します。`,'見られる人：'+LV[A.types.find(x=>x.n===d.up).lv-1]),'追加する',()=>{$('sheet').hidden=true;send('upload',{id:d.id,type:d.up},f).then(r=>{if(r.ok){draw(true);refresh()}else t.value='';say(r.ok?r.warn||'追加しました':r.msg,r.ok&&!r.warn?3200:9000)})})}
+ else if(t.id==='sfile')$('sfn').textContent=t.files[0]?t.files[0].name:'PDFを選ぶ';
+ else if(t.id==='sm')$('nmw').hidden=!!t.value;
+ else if(d.lv){const x=A.types.find(y=>y.n===d.lv),k=+t.value;t.value=x.lv;ask('見られる人を変えますか',P(`今から「${esc(x.n)}」を見られる人を「${LV[k-1]}」にします。良いでしょうか？`,'すべての現場に反映されます。PDFの共有が切り替わるまで、数分かかります。'),'変える',()=>['typeLevel',{n:x.n,lv:k},'変更しました'],k===1)}});
+
 $('view').addEventListener('input',e=>{if(e.target.id!=='q')return;const q=hira(e.target.value),r=makers.flatMap(m=>m.p).filter(p=>p.y.includes(q)||hira(p.n).includes(q)).sort((a,b)=>cmp(a.y,b.y));$('res').innerHTML=!q?mk():r.length?list(r,1):empty('見つかりません。別の言葉で探してください。')});
 document.body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
  if(d.go)go(...JSON.parse(d.go));
+ else if(d.do)ACT[d.do](d);
  else if('back'in d)history.back();
  else if('out'in d){$('sheet').innerHTML='<div><h2 class="hd">合言葉を入れ直しますか</h2><p class="mut">このスマホに覚えた合言葉を消して、最初の画面に戻ります。</p><button type="button" class="big" data-reset>入れ直す</button><button type="button" class="row off" data-close>やめる</button></div>';$('sheet').hidden=false}
  else if('reset'in d)out();
- else if('close'in d)$('sheet').hidden=true;
+ else if('close'in d){$('sheet').hidden=true;$('view').querySelectorAll('input[data-up]').forEach(i=>i.value='')}
  else if(d.k)$('k-'+d.k).scrollIntoView({block:'start'})});
 addEventListener('popstate',()=>draw());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-st.at>60000)refresh()});
