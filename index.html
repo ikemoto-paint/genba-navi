@@ -189,7 +189,7 @@ const val=i=>$(i).value.trim(),P=(t,m)=>`<p>${t}</p>${m?`<p class="mut">${m}</p>
 const sel=(i,v)=>`<label class="f"><span>見られる人</span><select class="inp" id="${i}">${LV.map((x,k)=>`<option value="${k+1}" ${k+1===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
 const site=d=>A.sites.find(x=>x.id===d.id),who=d=>A.staff.find(x=>x.n===d.n);
 /* 協力業者への案内文（台帳側の「協力業者への案内文を作る」と同じ文） */
-const invText=(n,url,code)=>'お世話になっております。株式会社イケモトです。\n下記現場の地図・資料と塗料のSDSを、スマホでご覧いただけます。\n\n現場：'+n+'\n\n下のURLを押すと、そのまま開きます。\n'+url+'#k='+encodeURIComponent(code)+'\n\n開けないときは、次のURLを開き、合言葉を入れてください。\n'+url+'\n合言葉：'+code+'\n\nお手数ですが、URLはほかの方へ転送しないでください。\n工事が終わりましたら、見られなくなります。';
+const invText=(n,url,code)=>'お世話になっております。株式会社イケモトです。\n下記現場の地図・資料と塗料のSDSを、スマホでご覧いただけます。\n\n現場：'+n+'\n\n下のURLを押すと、そのまま開きます。\n'+url+'#k='+encodeURIComponent(code)+'\n\n開けないときは、次のURLを開き、合言葉を入れてください。\n'+url+'\n合言葉：'+code+'\n\n【情報の取り扱いについて、お願い】\n・当社に無断で、当該URLや合言葉を他者に転送しないでください。\n・工事が終わりますと、閲覧はできません。';
 const ACT={
 reload(){draw()},
 todo(d){const x=A.todo[d.i];
