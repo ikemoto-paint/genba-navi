@@ -113,7 +113,7 @@ esites(){bar('現場の管理');const g=(t,a)=>a.length?`<h2 class="sec">${t}</h
 edit(id){bar('現場の編集');const s=A.sites.find(x=>x.id===id);if(!s)return empty('この現場が見つかりません。');const on=s.st==='進行中',i=`data-id="${esc(id)}"`,ms=/^https:/.test(s.map);return`<div class="blk"><h2 class="hd">${esc(s.n)}</h2><p class="mut" style="margin:0">${esc(s.c)}</p></div>
 <div class="blk"><h3>地図</h3>${ms?`<div class="btns"><a class="sm" target="_blank" rel="noopener" href="${esc(s.map)}">開いて確認</a><button type="button" class="sm" data-do="map" ${i}>変更</button></div>`:`<p class="mut">まだ登録されていません。</p><button type="button" class="big" data-do="map" ${i}>地図を登録</button>`}</div>
 <div class="blk"><h3>資料</h3>${!A.prep?'<p class="mut" style="margin:0">先に、管理画面の「やること」から「現場資料の準備」をしてください。</p>':(s.st==='終了'?'<p class="mut">終了した現場には追加できません。</p>':'')+A.types.map(t=>`<div class="ln"><span><b>${esc(t.n)}</b><small class="mut" style="display:block;margin:0">${LV[t.lv-1]}</small></span>${s.st==='終了'?'':`<label class="sm add">＋ PDF<input type="file" accept="application/pdf,.pdf" data-up="${esc(t.n)}" ${i} aria-label="${esc(t.n)}のPDFを追加"></label>`}</div>${s.f.filter(x=>x.t===t.n).map(x=>`<div class="ln"><span>　${esc(x.n)}${x.ng?'<small class="warn">（確認が必要なため出していません）</small>':''}</span><button type="button" class="sm" data-do="off" ${i} data-file="${esc(x.id)}">外す</button></div>`).join('')}`).join('')}</div>
-<div class="blk"><h3>協力業者の合言葉</h3>${!on?'<p class="mut" style="margin:0">今は使えません。「進行中」にすると使えます。</p>':`<p class="code">${esc(s.code)}</p><div class="btns"><button type="button" class="sm add" data-do="invite" ${i}>案内文を作る</button><button type="button" class="sm" data-do="recode" ${i}>合言葉を変える</button></div>`}</div>
+<div class="blk"><h3>協力業者の合言葉</h3>${!on?'<p class="mut" style="margin:0">今は使えません。「進行中」にすると使えます。</p>':`<p class="code">${esc(s.code)}</p><div class="btns"><button type="button" class="sm add" data-do="invite" ${i}>案内文を作る</button><button type="button" class="sm" data-do="recode" ${i}>合言葉を変える</button></div><p class="mut" style="margin:10px 0 0">案内文のURLを押すだけで、この現場が開きます。</p>`}</div>
 <div class="blk"><h3>工事の状態</h3><div class="pick">${ST.map((x,k)=>`<button type="button" aria-pressed="${s.st===x[0]}" data-do="state" ${i} data-k="${k}"><b>${x[0]}</b><span>${x[1]}</span></button>`).join('')}</div><p class="mut" style="margin:10px 0 0">日報の候補には影響しません。</p></div>`},
 esds(){bar('SDSの管理');return`<form class="pad" id="sdsf"><label class="f"><span>塗料メーカー</span><select class="inp" id="sm">${makers.map(x=>`<option>${esc(x.n)}</option>`).join('')}<option value="">新しいメーカー</option></select></label><label class="f" id="nmw" ${makers.length?'hidden':''}><span>新しいメーカーの名前</span><input class="inp" id="nm" autocomplete="off" placeholder="例：エスケー化研"></label><label class="f"><span>塗料名</span><input class="inp" id="sn" autocomplete="off" placeholder="例：1液ファインウレタン"></label><label class="f"><span>ふりがな（空欄なら自動で入ります）</span><input class="inp" id="sy" autocomplete="off"></label><label class="sm add" style="width:100%;justify-content:center;min-height:54px"><span id="sfn">PDFを選ぶ</span><input type="file" accept="application/pdf,.pdf" id="sfile"></label><p class="err" id="err" role="alert"></p><button class="big">追加する</button><p class="mut" style="margin:14px 0 0">主剤と硬化剤があるときは、同じ塗料名で2回追加します。</p></form>`},
 edocs(){bar('資料の追加');if(!A.prep)return empty('先に、管理画面の「やること」から「現場資料の準備」をしてください。');if(!dSites().length)return empty('追加できる現場がありません。');return`<form class="pad" id="docf"><label class="f"><span>取引先</span><select class="inp" id="dc">${opt([...new Set(dSites().map(s=>s.c))].sort((a,b)=>cmp(a.normalize('NFKC'),b.normalize('NFKC'))).map(c=>['='+c,c||'取引先未登録']),D.c)}</select></label><label class="f"><span>現場</span><select class="inp" id="ds"></select></label><label class="f"><span>資料の種類</span><select class="inp" id="dt">${opt(A.types.map(t=>[t.n,t.n]),D.t)}</select></label><div id="dn"></div><label class="sm add" style="width:100%;justify-content:center;min-height:54px"><span id="dfn">PDFを選ぶ</span><input type="file" accept="application/pdf,.pdf" id="dfile"></label><p class="err" id="err" role="alert"></p><button class="big">追加する</button><p class="mut" style="margin:14px 0 0">間違えて入れたPDFは、管理の「現場」からその現場を開いて外せます。</p></form>`},
@@ -122,7 +122,7 @@ person(n){bar('社員の編集');const s=A.staff.find(x=>x.n===n);if(!s)return e
 etypes(){bar('資料の種類');return'<div class="pad"><button type="button" class="big" data-do="addtype">＋ 種類を追加</button></div>'+A.types.map(t=>`<div class="blk"><h3>${esc(t.n)}</h3>${/契約明細|金入/.test(t.n)?'<p class="mut" style="margin:0">管理者だけ（変更できません）</p>':`<label class="f" style="margin:0"><span class="mut">見られる人</span><select class="inp" data-lv="${esc(t.n)}">${LV.map((x,k)=>`<option value="${k+1}" ${k+1===t.lv?'selected':''}>${x}</option>`).join('')}</select></label>`}</div>`).join('')},
 clients(){bar('取引先');return[...new Set(st.data.sites.map(s=>s.c))].sort((a,b)=>cmp(a.normalize('NFKC'),b.normalize('NFKC'))).map(c=>row(c,st.data.sites.filter(s=>s.c===c).length+'現場',['sites',c])).join('')||empty('現場はまだ登録されていません。')},
 sites(c){bar(c);return st.data.sites.filter(s=>s.c===c).map(s=>row(s.n,s.d.some(d=>d[0]==='地図')?'':'地図は未登録',['site',s.id])).join('')||empty('表示できる現場がありません。')},
-mysites(){bar('担当の現場');return st.data.sites.map(s=>row(s.n,'',['site',s.id])).join('')+'<div class="pad"><p class="mut">別の現場も担当するときは、その現場の合言葉を追加します。</p><button type="button" class="big" data-go=\'["login"]\'>現場を追加</button></div>'},
+mysites(){bar('担当の現場');return st.data.sites.map(s=>row(s.n,'',['site',s.id])).join('')+'<div class="pad"><p class="mut">別の現場も担当するときは、その現場の案内のURLを開くか、合言葉を追加します。</p><button type="button" class="big" data-go=\'["login"]\'>合言葉で現場を追加</button></div>'},
 site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図');return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}${isAdm()?`<button type="button" class="sm" style="margin-top:12px" data-go='${esc(JSON.stringify(['edit',id]))}'>この現場を編集</button>`:''}</div>`+s.d.filter(d=>d!==m).map(d=>link(d[0],/契約明細/.test(d[0])?'管理者だけに表示':'',d[1])).join('')},
 makers(){bar('塗料メーカー');return`<div class="sea"><label for="q" class="mut">塗料名で探す（全メーカー）</label><input class="inp" id="q" type="search" placeholder="例：ふぁいん" autocomplete="off"></div><div id="res">${mk()}</div>`},
 paints(n){bar(n);const m=makers.find(x=>x.n===n);if(!m)return empty('表示できるSDSがありません。');const ks=Object.keys(ROWS),g=[...ks,'他'].map(k=>[k,m.p.filter(p=>gyo(p.y)===k)]);return`<nav class="kana" aria-label="五十音">${g.slice(0,10).map(([k,v])=>`<button type="button" data-k="${k}" ${v.length?'':'disabled'}>${k}</button>`).join('')}</nav>`+g.filter(x=>x[1].length).map(([k,v])=>`<h3 class="gh" id="k-${k}">${k==='他'?'その他':k+'行'}</h3>${list(v)}`).join('')},
@@ -148,6 +148,19 @@ async function enter(c){const e=$('err'),b=$('ok');if(!c.trim()){e.textContent='
   if(add)history.back();else{history.replaceState({v:['menu']},'');draw()}}
  catch(x){e.textContent='つながりませんでした。電波のよい場所でもう一度押してください。'}
  finally{b.disabled=false;b.textContent='開く'}}
+
+/* ---- 案内のURL（#k=合言葉）で開いたとき：自動で入り、その現場を開く ---- */
+const linkCode=()=>{const m=location.hash.match(/[#&]k=([^&]+)/);if(!m)return'';let c='';try{c=decodeURIComponent(m[1])}catch(e){}
+ history.replaceState(history.state||{v:['menu']},'',location.pathname+location.search);return c.trim()}; // 合言葉をアドレス欄から消す
+async function auto(c){busy=true;wait('現場を開いています…');const before=new Set(st.data?st.data.sites.map(s=>s.id):[]);
+ try{const r=await call({action:'login',code:c});
+  if(!r.ok){const m=MSG[r.error]||'うまく確認できませんでした。少し待ってから、もう一度開いてください。';if(st.data)say(m.replace('もう一度入れてください','会社に確認してください'),9000);else{note=m.replace('もう一度入れてください','下の欄に合言葉を入れてください');draw()}return}
+  const d=await call({action:'data',tokens:[...new Set([...st.tokens,r.token])]});if(!d.ok)throw 0;
+  st.tokens=d.tokens;delete d.tokens;st.data=d;st.at=Date.now();note='';save();index();info('');
+  const n=d.sites.filter(s=>!before.has(s.id)),one=n.length===1?n[0]:d.role==='partner'&&d.sites.length===1?d.sites[0]:null;
+  A=null;history.replaceState({v:['menu']},'');if(one)history.pushState({v:['site',one.id]},'');draw()}
+ catch(x){if(st.data)say('つながりませんでした。電波のよい場所で、もう一度URLを開いてください。',9000);else{note='つながりませんでした。電波のよい場所で、もう一度URLを開いてください。';draw()}}
+ finally{wait();busy=false}}
 
 /* ---- 管理 ---- */
 let tm;const say=(t,ms=3200)=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('toast').hidden=true,ms)};
@@ -175,6 +188,8 @@ const fld=(i,l,v='',p='')=>`<label class="f"><span>${l}</span><input class="inp"
 const val=i=>$(i).value.trim(),P=(t,m)=>`<p>${t}</p>${m?`<p class="mut">${m}</p>`:''}`;
 const sel=(i,v)=>`<label class="f"><span>見られる人</span><select class="inp" id="${i}">${LV.map((x,k)=>`<option value="${k+1}" ${k+1===v?'selected':''}>${x}</option>`).join('')}</select></label>`;
 const site=d=>A.sites.find(x=>x.id===d.id),who=d=>A.staff.find(x=>x.n===d.n);
+/* 協力業者への案内文（台帳側の「協力業者への案内文を作る」と同じ文） */
+const invText=(n,url,code)=>'お世話になっております。株式会社イケモトです。\n下記現場の地図・資料と塗料のSDSを、スマホでご覧いただけます。\n\n現場：'+n+'\n\n下のURLを押すと、そのまま開きます。\n'+url+'#k='+encodeURIComponent(code)+'\n\n開けないときは、次のURLを開き、合言葉を入れてください。\n'+url+'\n合言葉：'+code+'\n\nお手数ですが、URLはほかの方へ転送しないでください。\n工事が終わりましたら、見られなくなります。';
 const ACT={
 reload(){draw()},
 todo(d){const x=A.todo[d.i];
@@ -185,8 +200,8 @@ async sync(){wait('受け付けています…');const r=await adm('sync');wait(
 map(d){const s=site(d);ask('地図を登録','<p class="mut">Googleマップで現場を開き、「共有」→「リンクをコピー」を押してから、下の欄に貼り付けます。</p>'+fld('mu','地図のURL',s.map,'https://maps.app.goo.gl/…'),'登録する',()=>{const u=val('mu').match(/https:\/\/\S+/);return u?['map',{id:s.id,url:u[0]},'地図を登録しました']:'https:// で始まるURLを貼り付けてください。'})},
 addsite(){ask('現場を追加',`<label class="f"><span>取引先</span><input class="inp" id="nc" list="cl" autocomplete="off" placeholder="選ぶか、入力"></label><datalist id="cl">${[...new Set(A.sites.map(s=>s.c))].filter(Boolean).map(c=>`<option value="${esc(c)}">`).join('')}</datalist>`+fld('nn','現場名')+'<p class="mut">日報の候補にも追加されます。</p>','追加する',()=>val('nc')&&val('nn')?['addSite',{c:val('nc'),n:val('nn')},'追加しました。続けて地図を登録できます',r=>['edit',r.id]]:'取引先と現場名を入れてください。')},
 off(d){const s=site(d),x=s.f.find(f=>f.id===d.file);ask('PDFを外しますか',P(`今から「${esc(x.n)}」をアプリに出ないようにします。良いでしょうか？`,'PDFは削除せず、ドライブの「外したPDF」フォルダに残します。'),'外す',()=>['off',{id:s.id,file:x.id},'外しました'],1)},
-invite(d){const s=site(d);ask('協力業者への案内文',`<textarea class="inp" id="inv" aria-label="案内文">${esc('お世話になっております。株式会社イケモトです。\n下記現場の地図・資料と塗料のSDSを、スマホでご覧いただけます。\n\n現場：'+s.n+'\nURL：'+location.origin+location.pathname+'\n合言葉：'+s.code+'\n\nURLを開き、合言葉を入れてください。\n工事が終わりましたら、合言葉は使えなくなります。')}</textarea><p class="mut">コピーして、LINEやメールに貼り付けます。</p>`,'コピーする',()=>{const t=$('inv');t.focus();t.select();const ok=()=>{$('sheet').hidden=true;say('コピーしました')},ng=()=>{$('aerr').textContent='コピーできませんでした。文を長押しして、コピーしてください。'};if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(ok,ng);else ng()})},
-recode(d){const s=site(d);ask('合言葉を変えますか',P('今からこの現場の合言葉を変えます。良いでしょうか？','今の合言葉を使っている協力業者は見られなくなります。続けて見てもらう方には、新しい合言葉を伝えてください。'),'変える',()=>['recode',{id:s.id},'合言葉を変えました'],1)},
+invite(d){const s=site(d);ask('協力業者への案内文',`<textarea class="inp" id="inv" aria-label="案内文" style="height:300px">${esc(invText(s.n,location.origin+location.pathname,s.code))}</textarea><p class="mut">コピーして、LINEやメールに貼り付けます。合言葉を変えると、このURLも使えなくなります。</p>`,'コピーする',()=>{const t=$('inv');t.focus();t.select();const ok=()=>{$('sheet').hidden=true;say('コピーしました')},ng=()=>{$('aerr').textContent='コピーできませんでした。文を長押しして、コピーしてください。'};if(navigator.clipboard)navigator.clipboard.writeText(t.value).then(ok,ng);else ng()})},
+recode(d){const s=site(d);ask('合言葉を変えますか',P('今からこの現場の合言葉を変えます。良いでしょうか？','今の合言葉と、案内したURLを使っている協力業者は見られなくなります。続けて見てもらう方には、新しい案内文を送ってください。'),'変える',()=>['recode',{id:s.id},'合言葉を変えました'],1)},
 state(d){const s=site(d),x=ST[d.k];if(s.st===x[0])return;ask(`「${x[0]}」にしますか`,P(`今から「${esc(s.n)}」を「${x[0]}」にします。良いでしょうか？`,x[1]+'。あとで元に戻せます。日報の候補には影響しません。'),x[0]+'にする',()=>['state',{id:s.id,v:x[0]},x[0]+'にしました'],x[0]==='終了')},
 addstaff(){ask('社員を追加',fld('pn','氏名')+'<p class="mut">合言葉は自動で作ります。</p>','追加する',()=>{const n=val('pn');return n?['addStaff',{n},'追加しました。合言葉を本人に伝えてください',()=>['person',n]]:'氏名を入れてください。'})},
 precode(d){const s=who(d);ask('合言葉を変えますか',P(`今から${esc(s.n)}さんの合言葉を変えます。良いでしょうか？`,'スマホを落としたときなどに使います。本人は新しい合言葉を1回入れ直します。'+(s.ad?'管理番号も決め直しになります（ご自分のこのスマホは、そのまま使えます）。':'')),'変える',()=>['staffRecode',{n:s.n},'合言葉を変えました'],1)},
@@ -220,7 +235,9 @@ document.body.addEventListener('click',e=>{const b=e.target.closest('button');if
  else if('close'in d){$('sheet').hidden=true;$('view').querySelectorAll('input[data-up]').forEach(i=>i.value='')}
  else if(d.k)$('k-'+d.k).scrollIntoView({block:'start'})});
 addEventListener('popstate',()=>draw());
+addEventListener('hashchange',()=>{const c=linkCode();if(!c)return;const t=()=>busy?setTimeout(t,500):auto(c);t()}); // 開いたまま別の現場のURLを押したとき
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-st.at>60000)refresh()});
 if(!history.state)history.replaceState({v:['menu']},'');
-index();draw();refresh();
+const first=linkCode();
+index();draw();if(first)auto(first);else refresh();
 }</script></body></html>
