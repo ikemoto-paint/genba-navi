@@ -60,6 +60,7 @@ textarea.inp{font-size:15px;height:210px;line-height:1.5}select.inp{font-size:17
 .toast{pointer-events:none;position:absolute;left:14px;right:14px;bottom:16px;background:#17201c;color:#fff;border:1px solid #fff5;border-radius:12px;padding:13px 16px;z-index:9}
 .sheet>form{background:var(--face);width:100%;padding:22px 18px calc(22px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;max-height:94%;overflow-y:auto}.toast{bottom:calc(16px + env(safe-area-inset-bottom))}.todo{overflow:hidden}.warn{color:var(--red)}
 .pick button:disabled{opacity:.6}.wait{position:absolute;inset:0;background:#000a;display:grid;place-items:center;z-index:8;color:#fff;font-size:18px;text-align:center;padding:20px;white-space:pre-line}
+.ph{margin:0;border-bottom:8px solid var(--soft)}.ph a{display:block;color:inherit;text-decoration:none}.ph img{display:block;width:100%;height:auto;min-height:160px;background:var(--soft)}.ph figcaption{padding:6px 16px 10px;font-size:14px;color:var(--sub);overflow-wrap:anywhere}.ph .ng{display:grid;place-items:center;min-height:160px;padding:16px;background:var(--soft);color:var(--sub);text-align:center}
 </style></head><body>
 <header class="bar" id="bar"></header><p class="info" id="info" role="status" hidden></p>
 <main class="view" id="view"></main><div class="sheet" id="sheet" hidden></div><div class="wait" id="wait" role="status" hidden></div><div class="toast" id="toast" role="status" hidden></div>
@@ -99,6 +100,10 @@ const bar=(t,r='')=>{const v=now()[0];$('bar').innerHTML=(v!=='menu'&&st.data?'<
 const row=(t,s,d)=>`<button type="button" class="row" data-go='${esc(JSON.stringify(d))}'><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></button>`;
 const link=(t,s,u)=>`<a class="row" target="_blank" rel="noopener" href="${esc(https(u))}"><span>${esc(t)}${s?`<small>${esc(s)}</small>`:''}</span></a>`;
 const rev=f=>f.rev?'改訂 '+f.rev:'';
+/* 写真の種類（名前に「写真」が入るもの）は1行にまとめ、開くと縦に並べて見せる */
+const PHOTO=/写真/;
+const kind=d=>{const i=d[0].indexOf('：');return i<0?[d[0],'']:[d[0].slice(0,i),d[0].slice(i+1)]};
+const fid=u=>{const m=String(u).match(/\/d\/([-\w]{10,})|[?&]id=([-\w]{10,})/);return m?m[1]||m[2]:''};
 const list=(a,sub)=>a.map(p=>{const s=[sub?p.m:'',p.f.length>1?p.f.length+'件のPDF':rev(p.f[0])].filter(Boolean).join('　');return p.f.length>1?row(p.n,s,['files',p.m,p.n]):link(p.n,s,p.f[0].u)}).join('');
 const empty=t=>`<p class="pad">${t}</p>`;
 const mk=()=>makers.map(m=>row(m.n,m.p.length+'件',['paints',m.n])).join('')||empty('SDSはまだ登録されていません。');
@@ -127,7 +132,8 @@ etypes(){bar('資料の種類');return'<div class="pad"><button type="button" cl
 clients(){bar('取引先');return[...new Set(st.data.sites.map(s=>s.c))].sort((a,b)=>cmp(a.normalize('NFKC'),b.normalize('NFKC'))).map(c=>row(c,st.data.sites.filter(s=>s.c===c).length+'現場',['sites',c])).join('')||empty('現場はまだ登録されていません。')},
 sites(c){bar(c);return st.data.sites.filter(s=>s.c===c).map(s=>row(s.n,s.d.some(d=>d[0]==='地図')?'':'地図は未登録',['site',s.id])).join('')||empty('表示できる現場がありません。')},
 mysites(){bar('担当の現場');return st.data.sites.map(s=>row(s.n,'',['site',s.id])).join('')+'<div class="pad"><p class="mut">別の現場も担当するときは、その現場の案内のURLを開くか、合言葉を追加します。</p><button type="button" class="big" data-go=\'["login"]\'>合言葉で現場を追加</button></div>'},
-site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図');return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}${isAdm()?`<button type="button" class="sm" style="margin-top:12px" data-go='${esc(JSON.stringify(['edit',id]))}'>この現場を編集</button>`:''}</div>`+s.d.filter(d=>d!==m).map(d=>link(d[0],ADMONLY.test(d[0])?'管理者だけに表示':'',d[1])).join('')},
+site(id){bar('現場');const s=st.data.sites.find(x=>x.id===id);if(!s)return empty('この現場は表示が終わりました。');const m=s.d.find(d=>d[0]==='地図'),rest=s.d.filter(d=>d!==m),done=new Set;return`<div class="pad"><h2 class="hd">${esc(s.n)}</h2><p class="mut">${esc(s.c||'担当の現場')}</p>${m?`<a class="big" target="_blank" rel="noopener" href="${esc(https(m[1]))}">${PIN}地図を開く</a>`:'<div class="big no">地図はまだ登録されていません</div>'}${isAdm()?`<button type="button" class="sm" style="margin-top:12px" data-go='${esc(JSON.stringify(['edit',id]))}'>この現場を編集</button>`:''}</div>`+rest.map(d=>{const t=kind(d)[0];if(!PHOTO.test(t))return link(d[0],ADMONLY.test(d[0])?'管理者だけに表示':'',d[1]);if(done.has(t))return'';done.add(t);const n=rest.filter(x=>kind(x)[0]===t).length;return row(t,n+'枚'+(ADMONLY.test(t)?'　管理者だけに表示':''),['photos',id,t])}).join('')},
+photos(id,t){bar(t);const s=st.data.sites.find(x=>x.id===id),a=s?s.d.filter(d=>d[0]!=='地図'&&kind(d)[0]===t):[];if(!a.length)return empty('表示できる写真がありません。');return`<p class="pad mut" style="margin:0;padding-bottom:10px">${esc(s.n)}　${a.length}枚<br>写真を押すと、大きく開きます。</p>`+a.map(d=>{const n=kind(d)[1],i=fid(d[1]);return`<figure class="ph"><a target="_blank" rel="noopener" href="${esc(https(d[1]))}">${i?`<img loading="lazy" alt="${esc(n||t)}" src="https://drive.google.com/thumbnail?id=${esc(i)}&amp;sz=w1200">`:'<span class="ng">押すと開きます</span>'}</a>${n?`<figcaption>${esc(n)}</figcaption>`:''}</figure>`}).join('')},
 makers(){bar('塗料メーカー');return`<div class="sea"><label for="q" class="mut">塗料名で探す（全メーカー）</label><input class="inp" id="q" type="search" placeholder="例：ふぁいん" autocomplete="off"></div><div id="res">${mk()}</div>`},
 paints(n){bar(n);const m=makers.find(x=>x.n===n);if(!m)return empty('表示できるSDSがありません。');const ks=Object.keys(ROWS),g=[...ks,'他'].map(k=>[k,m.p.filter(p=>gyo(p.y)===k)]);return`<nav class="kana" aria-label="五十音">${g.slice(0,10).map(([k,v])=>`<button type="button" data-k="${k}" ${v.length?'':'disabled'}>${k}</button>`).join('')}</nav>`+g.filter(x=>x[1].length).map(([k,v])=>`<h3 class="gh" id="k-${k}">${k==='他'?'その他':k+'行'}</h3>${list(v)}`).join('')},
 files(mn,pn){bar(pn);const m=makers.find(x=>x.n===mn),p=m&&m.p.find(x=>x.n===pn);return p?p.f.map(f=>link(f.t,rev(f),f.u)).join(''):empty('表示できるSDSがありません。')}
@@ -248,6 +254,8 @@ $('view').addEventListener('change',async e=>{const t=e.target,d=t.dataset;
  else if(t.id==='dc'||t.id==='ds'||t.id==='dt'){D[t.id[1]]=t.value;dShow()}
  else if(t.id==='sm')$('nmw').hidden=!!t.value;
  else if(d.lv){const x=A.types.find(y=>y.n===d.lv),k=+t.value;t.value=x.lv;ask('見られる人を変えますか',P(`今から「${esc(x.n)}」を見られる人を「${LV[k-1]}」にします。良いでしょうか？`,'すべての現場に反映されます。ファイルの共有が切り替わるまで、数分かかります。'),'変える',()=>['typeLevel',{n:x.n,lv:k},'変更しました'],k===1)}});
+/* 写真が出せなかったとき（ドライブ側の都合など）は、押せば開ける案内に差し替える */
+$('view').addEventListener('error',e=>{const i=e.target;if(i.tagName!=='IMG')return;const s=document.createElement('span');s.className='ng';s.textContent='ここでは写真を表示できませんでした。押すとドライブで開きます。';i.replaceWith(s)},true);
 
 $('view').addEventListener('input',e=>{if(e.target.id!=='q')return;const q=hira(e.target.value),r=makers.flatMap(m=>m.p).filter(p=>p.y.includes(q)||hira(p.n).includes(q)).sort((a,b)=>cmp(a.y,b.y));$('res').innerHTML=!q?mk():r.length?list(r,1):empty('見つかりません。別の言葉で探してください。')});
 document.body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
